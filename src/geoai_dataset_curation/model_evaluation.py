@@ -11,6 +11,7 @@ from torch import nn
 from geoai_dataset_curation.baseline_model import SmallUNet
 from geoai_dataset_curation.evaluation_metrics import evaluate_labeled_pixels
 from geoai_dataset_curation.training_package import BAND_ORDER, REFLECTANCE_SCALE, ReleasedSplit
+from geoai_dataset_curation.model_artifacts import load_model_artifact
 
 class EvaluationSplit(Protocol):
     @property
@@ -40,8 +41,6 @@ def load_frozen_model(
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     manifest_hash = _sha256(manifest_path)
-    weights_path = model_root / "model.pt"
-    weights_hash = _sha256(weights_path)
 
     # 1. Verify artifact provenance
     if metadata.get("dataset_manifest_sha256") != manifest_hash:
@@ -52,9 +51,6 @@ def load_frozen_model(
 
     if metadata.get("pair_catalog_id") != manifest.get("pair_catalog_id"):
         raise ValueError("Pair catalog does not match model metadata.")
-
-    if metadata.get("weights_sha256") != weights_hash:
-        raise ValueError("Model weights checksum does not match model metadata.")
 
     # 2. Verify the selected baseline configuration
     preprocessing = metadata.get("preprocessing", {})
@@ -98,10 +94,10 @@ def load_frozen_model(
     ):
         raise ValueError("Training configuration does not match the frozen baseline.")
 
-    # 3. Load and freeze the model
-    model = SmallUNet(in_channels=4, base_channels=8, activation="leaky_relu")
-    model.load_state_dict(torch.load(weights_path, map_location="cpu", weights_only=True))
-    model.eval()
+    # 3. Load the verified model artifact
+    model, artifact_metadata, weights_hash = load_model_artifact(model_root)
+    if artifact_metadata != metadata:
+        raise ValueError("Model metadata changed during loading.")
     return model, metadata, manifest_hash, weights_hash
 
 
