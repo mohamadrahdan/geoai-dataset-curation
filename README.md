@@ -270,7 +270,7 @@ Create and activate a Python virtual environment, then install the project in ed
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[curation,dev,train]"
 ```
 
 ## Tests

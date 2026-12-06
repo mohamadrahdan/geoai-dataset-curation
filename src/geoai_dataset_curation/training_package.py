@@ -6,21 +6,15 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 import numpy as np
 import rasterio
+from geoai_dataset_curation.model_preprocessing import (
+    BAND_ORDER,
+    REFLECTANCE_SCALE,
+    preprocess_image,
+)
 
-BAND_ORDER = ("B2", "B3", "B4", "B8")
-REFLECTANCE_SCALE = 10000.0
+
 LABEL_VALUES = {"verified_negative": 0, "positive": 1, "ignore_unlabeled": 255}
 SUPPORTED_SPLITS = ("train", "validation", "test")
-
-
-def preprocess_image(image: np.ndarray) -> np.ndarray:
-    "Return four-band float32 reflectance-like inputs, without clipping"
-    if image.ndim != 3 or image.shape[0] != len(BAND_ORDER):
-        raise ValueError(f"Expected {len(BAND_ORDER)} bands in CHW order.")
-    if not np.issubdtype(image.dtype, np.number) or not np.isfinite(image).all():
-        raise ValueError("Image values must be finite and numeric.")
-    return image.astype(np.float32) / REFLECTANCE_SCALE
-
 
 def _load_json(path: Path) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
